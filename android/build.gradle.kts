@@ -1,3 +1,14 @@
+plugins {
+    id("com.google.gms.google-services") version "4.4.2" apply false
+}
+
+//may not need
+buildscript {  
+  dependencies {
+    classpath 'com.google.gms:google-services:4.3.15'
+  }
+}
+
 allprojects {
     repositories {
         google()
