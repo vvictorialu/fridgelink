@@ -95,13 +95,13 @@ class _LoginScreenState extends State<LoginScreen> {
       setState(() { _error = e.message; });
     } catch (e, st) {
       if (!mounted) return;
-      debugPrint('🔥 Auth error: $e\n$st');
+      debugPrint('Auth error: $e\n$st');
       setState(() {
       _error = e.toString();
       });
       // setState(() {
       // _error = 'An unexpected error occurred';});
-    }finally {
+    } finally {
       setState(() { _loading = false; });
     }
   }
