@@ -57,17 +57,50 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Future<void> _onLoginPressed() async {
+    final email = _emailCtrl.text.trim();
+    final pass  = _passCtrl.text.trim();
+
+    if (email.isEmpty || pass.isEmpty) {
+      setState(() {
+        _error   = 'Please enter an email and password';
+        _loading = false;
+      });
+      return;
+    }
+
     setState(() { _loading = true; _error = null; });
+    
     try {
       final user = await _auth.signIn(
         _emailCtrl.text, _passCtrl.text);
       if (user != null) {
+        if (!mounted) return;
         Navigator.pushReplacement(context,
           MaterialPageRoute(builder: (_) => const HomeScreen()));
       }
     } on FirebaseAuthException catch (e) {
+      String message;
+      switch (e.code) {
+        case 'user-not-found':
+          message = 'No account found for that email.';
+          break;
+        case 'wrong-password':
+          message = 'Incorrect password.';
+          break;
+        default:
+          message = e.message ?? 'Authentication error';
+      }
+      if (!mounted) return;
       setState(() { _error = e.message; });
-    } finally {
+    } catch (e, st) {
+      if (!mounted) return;
+      debugPrint('🔥 Auth error: $e\n$st');
+      setState(() {
+      _error = e.toString();
+      });
+      // setState(() {
+      // _error = 'An unexpected error occurred';});
+    }finally {
       setState(() { _loading = false; });
     }
   }

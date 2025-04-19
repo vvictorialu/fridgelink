@@ -82,6 +82,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
       return;
     }
 
+    if (email.isEmpty || password.isEmpty) {
+      setState(() {
+        _error   = 'Please enter both email and password';
+        _loading = false;
+      });
+      return;
+    }
+
     setState(() {
       _loading = true;
       _error   = null;
@@ -90,14 +98,28 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       final user = await _authService.signUp(email, password);
       if (user != null) {
+        if (!mounted) return;
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (_) => const HomeScreen()),
         );
       }
     } on FirebaseAuthException catch (e) {
+        String message;
+        switch (e.code) {
+          case 'user-not-found':
+            message = 'No account found for that email.';
+            break;
+          case 'wrong-password':
+            message = 'Incorrect password.';
+            break;
+          default:
+            message = e.message ?? 'Authentication error';
+        }
+      if (!mounted) return;
       setState(() => _error = e.message);
     } catch (_) {
+      if (!mounted) return;
       setState(() => _error = 'An unexpected error occurred');
     } finally {
       setState(() => _loading = false);
