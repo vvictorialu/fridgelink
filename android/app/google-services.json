@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "98320455969",
+    "project_id": "final-fridge",
+    "storage_bucket": "final-fridge.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:98320455969:android:5647d370fa8ba6017f8660",
+        "android_client_info": {
+          "package_name": "com.example.final_project_vvictorialu"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCC23ZXqF5Xpc2hqdGeorKPZEzer7votlk"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
