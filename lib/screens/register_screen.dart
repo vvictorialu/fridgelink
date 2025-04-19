@@ -18,6 +18,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _authService  = AuthService();
 
   bool   _loading = false;
+  bool   _registered = false;
   String? _error;
 
   @override
@@ -28,29 +29,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
+            if (_registered)
+              const Text(
+                'Successfully registered! Please log in.',
+                style: TextStyle(color: Colors.green),
+              ),
             TextField(
               controller: _emailCtrl,
               decoration: const InputDecoration(labelText: 'Email'),
               keyboardType: TextInputType.emailAddress,
+              enabled: !_registered,
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _passCtrl,
               decoration: const InputDecoration(labelText: 'Password'),
               obscureText: true,
+              enabled: !_registered,
             ),
             const SizedBox(height: 8),
             TextField(
               controller: _confirmCtrl,
               decoration: const InputDecoration(labelText: 'Confirm Password'),
               obscureText: true,
+              enabled: !_registered,
             ),
             const SizedBox(height: 16),
             if (_error != null)
               Text(_error!, style: const TextStyle(color: Colors.red)),
             const SizedBox(height: 8),
             ElevatedButton(
-              onPressed: _loading ? null : _onRegisterPressed,
+              onPressed: (_loading || _registered) ? null : _onRegisterPressed,
               child: _loading
                   ? const CircularProgressIndicator()
                   : const Text('Register'),
@@ -99,28 +108,30 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final user = await _authService.signUp(email, password);
       if (user != null) {
         if (!mounted) return;
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (_) => const HomeScreen()),
-        );
+        setState(() {
+          _registered = true;
+        });
       }
     } on FirebaseAuthException catch (e) {
+        if (!mounted) return;
         String message;
         switch (e.code) {
-          case 'user-not-found':
-            message = 'No account found for that email.';
+          case 'email-already-in-use':
+            message = 'That email is already registered.';
             break;
-          case 'wrong-password':
-            message = 'Incorrect password.';
+          case 'weak-password':
+            message = 'Please choose a stronger password.';
             break;
           default:
-            message = e.message ?? 'Authentication error';
+            message = e.message ?? 'Registration error';
         }
-      if (!mounted) return;
       setState(() => _error = e.message);
-    } catch (_) {
+    } catch (e, st) {
       if (!mounted) return;
-      setState(() => _error = 'An unexpected error occurred');
+      debugPrint('Registration error: $e\n$st');
+      setState(() {
+        _error = e.toString();
+      });
     } finally {
       setState(() => _loading = false);
     }
