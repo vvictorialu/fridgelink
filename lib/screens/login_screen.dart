@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'home_screen.dart';
+import 'fridge_inventory_screen.dart';
 import 'register_screen.dart';
 import '../services/auth_service.dart';
 
@@ -48,7 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ? null
                   : () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const RegisterScreen())),
-              child: const Text('Create an account'),
+              child: const Text('Create Account'),
             ),
           ],
         ),
@@ -76,7 +76,7 @@ class _LoginScreenState extends State<LoginScreen> {
       if (user != null) {
         if (!mounted) return;
         Navigator.pushReplacement(context,
-          MaterialPageRoute(builder: (_) => const HomeScreen()));
+          MaterialPageRoute(builder: (_) => const FridgeInventoryScreen()));
       }
     } on FirebaseAuthException catch (e) {
       // ignore: unused_local_variable
