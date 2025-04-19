@@ -98,6 +98,7 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
             case SortBy.priority:
               return a.priority.compareTo(b.priority);
             case SortBy.expiration:
+            // ignore: unreachable_switch_default
             default:
               return a.expiration.compareTo(b.expiration);
           }

@@ -48,7 +48,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ? null
                   : () => Navigator.push(context,
                       MaterialPageRoute(builder: (_) => const RegisterScreen())),
-              child: const Text('Create an account'),
+              child: const Text('Create Account'),
             ),
           ],
         ),
