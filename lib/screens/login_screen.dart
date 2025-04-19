@@ -20,7 +20,7 @@ class _LoginScreenState extends State<LoginScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Log In')),
+      appBar: AppBar(title: const Text('FridgeLink')),
       body: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -79,6 +79,7 @@ class _LoginScreenState extends State<LoginScreen> {
           MaterialPageRoute(builder: (_) => const HomeScreen()));
       }
     } on FirebaseAuthException catch (e) {
+      // ignore: unused_local_variable
       String message;
       switch (e.code) {
         case 'user-not-found':
