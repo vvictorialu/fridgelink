@@ -68,7 +68,7 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
         items: const [
           BottomNavigationBarItem(
             icon: Icon(Icons.message),
-            label: 'Messages',
+            label: 'Messages', 
           ),
           BottomNavigationBarItem(
             icon: Icon(Icons.kitchen),
