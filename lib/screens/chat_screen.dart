@@ -3,6 +3,7 @@ import '../services/chat_service.dart';
 import '../services/user_service.dart';
 import '../models/chat_message.dart';
 import 'package:firebase_auth/firebase_auth.dart';
+import 'package:intl/intl.dart';
 
 class ChatScreen extends StatefulWidget {
   final String convId;
@@ -36,7 +37,8 @@ class _ChatScreenState extends State<ChatScreen> {
   Widget build(BuildContext c) {
     final myUid = FirebaseAuth.instance.currentUser!.uid;
     return Scaffold(
-      appBar: AppBar(title: FutureBuilder<String>(
+      appBar: AppBar(
+        title: FutureBuilder<String>(
           future: _userSvc.getDisplayName(widget.otherUid),
           builder: (ctx, snap) {
             final name = snap.data ?? widget.otherUid;
@@ -71,41 +73,43 @@ class _ChatScreenState extends State<ChatScreen> {
                     final m = msgs[i];
                     final isMe = m.senderId == myUid;
                   //reverse: false,
-                  return FutureBuilder<String>(
-                      future: _userSvc.getDisplayName(m.senderId),
-                      builder: (ctx2, nameSnap) {
-                        final name = (nameSnap.data != null)
-                          ? nameSnap.data!
-                          : (isMe ? 'You' : '…');
-                    return Align(
-                          alignment:
-                              isMe ? Alignment.centerRight : Alignment.centerLeft,
-                          child: Container(
-                            margin: const EdgeInsets.symmetric(vertical: 4),
-                            padding: const EdgeInsets.all(8),
+                  return Padding(
+                      padding: EdgeInsets.only(
+                        top: 4,
+                        bottom: 4,
+                        left: isMe ? 50 : 8,
+                        right: isMe ? 8 : 50,
+                      ),
+                      child: Column(
+                        crossAxisAlignment: isMe
+                            ? CrossAxisAlignment.end
+                            : CrossAxisAlignment.start,
+                        children: [
+                          //message bubble
+                          Container(
+                            constraints: BoxConstraints(
+                              maxWidth: MediaQuery.of(context).size.width * 0.7,
+                            ),
+                            padding: const EdgeInsets.all(12),
                             decoration: BoxDecoration(
                               color: isMe ? Colors.blue[200] : Colors.grey[300],
-                              borderRadius: BorderRadius.circular(8),
+                              borderRadius: BorderRadius.circular(12),
                             ),
-                            child: Column(
-                              crossAxisAlignment: isMe
-                                  ? CrossAxisAlignment.end
-                                  : CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  name,
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.bold,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                                const SizedBox(height: 4),
-                                Text(m.text),
-                              ],
+                            child: Text(m.text),
+                          ),
+
+                          const SizedBox(height: 4),
+
+                          //timestamp below the bubble
+                          Text(
+                            DateFormat.Hm().format(m.timestamp),
+                            style: const TextStyle(
+                              fontSize: 10,
+                              color: Colors.grey,
                             ),
                           ),
-                        );
-                      },
+                        ],
+                      ),
                     );
                   },
                 );
@@ -113,10 +117,10 @@ class _ChatScreenState extends State<ChatScreen> {
             ),
           ),
 
-          //input field
+          //input row
           SafeArea(
             child: Padding(
-              padding: const EdgeInsets.only(bottom: 8, left: 8, right: 8),
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
               child: Row(
                 children: [
                   Expanded(
@@ -126,7 +130,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         hintText: 'Type a message…',
                         border: OutlineInputBorder(),
                         contentPadding:
-                            EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                            EdgeInsets.symmetric(horizontal: 16, vertical: 12),
                       ),
                     ),
                   ),
@@ -148,6 +152,7 @@ class _ChatScreenState extends State<ChatScreen> {
       ),
     );
   }
+
 
   @override
   void dispose() {
