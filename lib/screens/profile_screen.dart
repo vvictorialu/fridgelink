@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 //import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_profile.dart';
 import '../services/user_service.dart';
+import '../services/auth_service.dart';
+import 'login_screen.dart';
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -128,8 +130,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   value: _defaultSort,
                   decoration: const InputDecoration(labelText: 'Default Sort'),
                   items: const [
-                    DropdownMenuItem(value: 'Category', child: Text('Category')),
                     DropdownMenuItem(value: 'Expiry',   child: Text('Expiry')),
+                    DropdownMenuItem(value: 'Category', child: Text('Category')),
                     DropdownMenuItem(value: 'Priority', child: Text('Priority')),
                   ],
                   onChanged: (v) => setState(() => _defaultSort = v!),
@@ -152,6 +154,24 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: _loading
                       ? const CircularProgressIndicator()
                       : const Text('Save'),
+                ),
+                const SizedBox(height: 24),
+
+                ElevatedButton.icon(
+                  onPressed: _loading ? null : () async {
+                    //sign out
+                    await AuthService().signOut();
+                    //navigate to the login screen, clearing history
+                    Navigator.of(context).pushAndRemoveUntil(
+                      MaterialPageRoute(builder: (_) => const LoginScreen()),
+                      (route) => false,
+                    );
+                  },
+                  icon: const Icon(Icons.logout),
+                  label: const Text('Log Out'),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.redAccent,
+                  ),
                 ),
               ],
             ),

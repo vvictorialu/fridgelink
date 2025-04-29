@@ -7,6 +7,8 @@ import 'add_item_screen.dart';
 import 'message_screen.dart';
 import 'grocery_screen.dart';
 import 'profile_screen.dart';
+import 'dart:async';
+import '../services/user_service.dart';    
 
 enum SortBy {category, expiration, priority}
 
@@ -25,6 +27,8 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
   int _currentIndex = 1;
   final _service = FridgeService();
   SortBy _sortBy = SortBy.expiration;
+  final _userSvc = UserService();             
+  late StreamSubscription _profileSub;        //subscription
 
   //bottom navigation (0 = Messages, 1 = Fridge, 2 = Grocery)
   static const List<Widget> _otherPages = [
@@ -32,6 +36,33 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
     SizedBox.shrink(),
     GroceryListScreen(),
   ];
+
+  @override
+  void initState() {
+    super.initState();
+
+    //subscribe to profile changes
+    _profileSub = _userSvc.watchMyProfile().listen((profile) {
+      //map the String defaultSort → our SortBy enum
+      final ds = profile.defaultSort.toLowerCase();
+      final newSort = SortBy.values.firstWhere(
+        (e) => e.name.toLowerCase() == ds,
+        orElse: () => SortBy.expiration,
+      );
+      //update local state if it differs
+      if (newSort != _sortBy) {
+        setState(() {
+          _sortBy = newSort;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _profileSub.cancel();  //cleanup
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
