@@ -5,6 +5,7 @@ import 'chat_screen.dart';
 import 'new_chat_screen.dart';
 import 'package:firebase_auth/firebase_auth.dart'; 
 import '../services/user_service.dart';  
+import 'package:intl/intl.dart';
 
 class MessageScreen extends StatelessWidget {
   const MessageScreen({super.key});
@@ -14,7 +15,7 @@ class MessageScreen extends StatelessWidget {
     final userService = UserService();    
     final myUid = FirebaseAuth.instance.currentUser!.uid;
     return Scaffold(
-      appBar: AppBar(title: const Text('Messages')),
+      //appBar: AppBar(title: const Text('')), //Messages
       body: StreamBuilder<List<Conversation>>(
         stream: chatService.watchConversations(),
         builder: (ctx, snap) {
@@ -37,10 +38,11 @@ class MessageScreen extends StatelessWidget {
                 future: userService.getDisplayName(otherUid),
                 builder: (ctx2, nameSnap) {
                   // ignore: unused_local_variable
-                  final display = nameSnap.data ?? otherUid;
+                  final displayName = nameSnap.data ?? otherUid;
+                  final timeLabel = DateFormat('MM/dd/yyyy HH:mm').format(conv.lastUpdated);
               return ListTile(
-                title: Text(otherUid),
-                subtitle: Text('Last message: ${conv.lastUpdated}'),
+                title: Text(displayName),
+                subtitle: Text('Last message: $timeLabel'),
                 onTap: () => Navigator.push(ctx, MaterialPageRoute(
                   builder: (_) => ChatScreen(convId: conv.id, otherUid: otherUid),
                 )),
