@@ -21,19 +21,31 @@ class ChatService {
 
   //make sure a conversation doc exists, then return its ID
   Future<String> startConversation(String otherUid) async {
-    final ids = [_me, otherUid]..sort();
-    final convId = ids.join('_');
-    final doc = _db.collection('conversations').doc(convId);
-    final snapshot = await doc.get();
-    if (!snapshot.exists) {
-      await doc.set({
-        'participants': ids,
-        'lastUpdated': FieldValue.serverTimestamp(),
-      });
-    }
-    return convId;
+  //build conversation id
+  final ids = <String>[ _me, otherUid ]..sort();
+  final convId = ids.join('_');
+  final docRef = _db.collection('conversations').doc(convId);
+
+  //see if already exist
+  bool exists = false;
+  try {
+    final snap = await docRef.get();
+    exists = snap.exists;
+  } catch (e) {
+    //if this throws PERMISSION_DENIED, ignore
+    //the doc doesn't exist yet under firestore rules
   }
 
+  //allow create rule
+  if (!exists) {
+    await docRef.set({
+      'participants': ids,
+      'lastUpdated': FieldValue.serverTimestamp(),
+    });
+  }
+
+  return convId;
+}
   //watch messages in a conversation
   Stream<List<ChatMessage>> watchMessages(String convId) {
     return _db

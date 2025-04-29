@@ -36,9 +36,10 @@ class MessageScreen extends StatelessWidget {
               return FutureBuilder<String>(
                 future: userService.getDisplayName(otherUid),
                 builder: (ctx2, nameSnap) {
+                  // ignore: unused_local_variable
                   final display = nameSnap.data ?? otherUid;
               return ListTile(
-                title: Text(otherUid), //TODO: lookup displayName
+                title: Text(otherUid),
                 subtitle: Text('Last message: ${conv.lastUpdated}'),
                 onTap: () => Navigator.push(ctx, MaterialPageRoute(
                   builder: (_) => ChatScreen(convId: conv.id, otherUid: otherUid),

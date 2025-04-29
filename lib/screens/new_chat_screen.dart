@@ -3,13 +3,17 @@ import '../services/user_service.dart';
 import '../services/chat_service.dart';
 import 'chat_screen.dart';
 
-class NewChatScreen extends StatelessWidget {
-  const NewChatScreen({super.key});
+class NewChatScreen extends StatefulWidget {
+  const NewChatScreen({Key? key}) : super(key: key);
+  @override
+  State<NewChatScreen> createState() => _NewChatScreenState();
+}
+class _NewChatScreenState extends State<NewChatScreen> {
+  final userSvc = UserService();
+  final chatSvc = ChatService();
+
   @override
   Widget build(BuildContext context) {
-    final userSvc = UserService();
-    final chatSvc = ChatService();
-
     return Scaffold(
       appBar: AppBar(title: const Text('Start New Chat')),
       body: StreamBuilder<List<Map<String,String>>>(
@@ -35,21 +39,27 @@ class NewChatScreen extends StatelessWidget {
               return ListTile(
                 title: Text(name),
                 onTap: () async {
+                  try{
                   //debug log so it ran
-                  debugPrint('Start chat with $uid ($name)');
+                  //debugPrint('Start chat with $uid ($name)');
                   final convId = await chatSvc.startConversation(uid);
-                  debugPrint('Conversation ID: $convId');
-                  Navigator.of(context).push(  //pushReplacement
+                  if (!mounted) return;
+                  //debugPrint('Conversation ID: $convId');
+                  Navigator.push(  //pushReplacement
+                    context,
                     MaterialPageRoute(
                       builder: (_) => ChatScreen(
                         convId: convId,
-                        otherUid: name,
+                        otherUid: uid,
                       ),
                     ),
                   );
-                  // ScaffoldMessenger.of(context).showSnackBar(
-                  //   SnackBar(content: Text('Opening chat with $name')),
-                  // );
+                  } catch(e){
+                    if (!mounted) return;
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(content: Text('Error starting chat: $e')),
+                    );
+                  }
                 },
               );
             },
