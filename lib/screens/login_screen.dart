@@ -25,6 +25,7 @@ class _LoginScreenState extends State<LoginScreen> {
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
+            const SizedBox(height: 10),
             TextField(
               controller: _emailCtrl,
               decoration: const InputDecoration(labelText: 'Email'),

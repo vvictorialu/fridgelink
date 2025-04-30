@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/grocery_item.dart';
 import '../services/grocery_service.dart';
+import '../services/user_service.dart';
+import '../models/user_profile.dart';
 
 class GroceryListScreen extends StatefulWidget {
   const GroceryListScreen({super.key});
@@ -13,6 +15,7 @@ class _GroceryListScreenState extends State<GroceryListScreen> {
   final _service    = GroceryService();
   final _searchCtrl = TextEditingController();
   String _search    = '';
+  final _userSvc    = UserService();
 
   @override
   void initState() {
@@ -30,7 +33,7 @@ class _GroceryListScreenState extends State<GroceryListScreen> {
     super.dispose();
   }
 
-  Future<void> _showAddDialog() async {
+  Future<void> _showAddDialog(String aptId) async {
     final ctrl = TextEditingController();
     final name = await showDialog<String?>(
       context: context,
@@ -58,11 +61,15 @@ class _GroceryListScreenState extends State<GroceryListScreen> {
     );
 
     if (name != null) {
-      await _service.addItem(name);
+      await _service.addItem(aptId, name);
+      setState(() {}); // in case the stream lags
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Item added')),
+      );
     }
   }
 
-  Future<void> _confirmDelete(String id) async {
+  Future<void> _confirmDelete(String aptId, String id) async {
     final shouldDelete = await showDialog<bool>(
       context: context,
       builder: (c) => AlertDialog(
@@ -83,7 +90,7 @@ class _GroceryListScreenState extends State<GroceryListScreen> {
     );
 
     if (shouldDelete == true) {
-      await _service.deleteItem(id);
+      await _service.deleteItem(aptId, id);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(content: Text('Item deleted')),
       );
@@ -92,6 +99,28 @@ class _GroceryListScreenState extends State<GroceryListScreen> {
 
   @override
   Widget build(BuildContext context) {
+    return StreamBuilder<UserProfile>(
+      stream: _userSvc.watchMyProfile(),
+      builder: (ctx, profSnap) {
+        if (profSnap.hasError) {
+          return Center(child: Text('Error: ${profSnap.error}'));
+        }
+        if (!profSnap.hasData) {
+          return const Center(child: CircularProgressIndicator());
+        }
+
+        final profile = profSnap.data!;
+        final aptId = profile.apartmentId;
+        if (aptId == null || aptId.isEmpty) {
+          return Center(
+            child: Text(
+              'You haven’t joined an apartment yet.\n'
+              'Go to Profile Settings to enter an Apartment ID.',
+              textAlign: TextAlign.center,
+              style: Theme.of(context).textTheme.titleMedium,
+            ),
+          );
+        }
     return Column(
       children: [
         Padding(
@@ -114,7 +143,7 @@ class _GroceryListScreenState extends State<GroceryListScreen> {
 
         Expanded(
           child: StreamBuilder<List<GroceryItem>>(
-            stream: _service.watchItems(),
+            stream: _service.watchItems(aptId),
             builder: (context, snapshot) {
               if (snapshot.connectionState != ConnectionState.active) {
                 return const Center(child: CircularProgressIndicator());
@@ -138,17 +167,17 @@ class _GroceryListScreenState extends State<GroceryListScreen> {
               return ListView.builder(
                 padding: const EdgeInsets.symmetric(horizontal: 4),
                 itemCount: items.length,
-                itemBuilder: (context, i) {
+                itemBuilder: (context, i) { //or (__, i)
                   final item = items[i];
                   return ListTile(
                     leading: Checkbox(
                       value: item.completed,
-                      onChanged: (_) => _service.toggleCompleted(item),
+                      onChanged: (_) => _service.toggleCompleted(aptId, item),
                     ),
                     title: Text(item.name),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete),
-                      onPressed: () => _confirmDelete(item.id),
+                      onPressed: () => _confirmDelete(aptId, item.id),
                     ), 
                   );
                 },
@@ -161,10 +190,12 @@ class _GroceryListScreenState extends State<GroceryListScreen> {
           child: ListTile(
             leading: const Icon(Icons.add),
             title: const Text('add item'),
-            onTap: _showAddDialog,
+            onTap: () => _showAddDialog(aptId),
           ),
         ),
       ],
+    );
+      },
     );
   }
 }

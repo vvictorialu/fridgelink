@@ -79,7 +79,7 @@ final ThemeData appTheme = ThemeData(
       borderSide: BorderSide(color: AppColors.mauve, width: 2),
       borderRadius: BorderRadius.circular(8),
     ),
-    hintStyle: TextStyle(color: AppColors.prune.withOpacity(0.6)),
+    hintStyle: TextStyle(color: AppColors.prune.withValues()),
   ),
 
   //bottom navigation

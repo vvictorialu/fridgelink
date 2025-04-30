@@ -39,30 +39,56 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
     GroceryListScreen(),
   ];
 
+  String? _myUid;
+  String? _aptId;
+  List<UserProfile> _roommates = [];
+  String? _selectedUid;            //which fridge to show
+
+  late StreamSubscription<UserProfile> _mySub;
+  late StreamSubscription<List<UserProfile>> _otherSub;
+
   @override
   void initState() {
     super.initState();
 
-    //subscribe to profile changes
-    _profileSub = _userSvc.watchMyProfile().listen((profile) {
-      //map the String defaultSort → our SortBy enum
-      final ds = profile.defaultSort.toLowerCase();
-      final newSort = SortBy.values.firstWhere(
-        (e) => e.name.toLowerCase() == ds,
-        orElse: () => SortBy.expiration,
-      );
-      //update local state if it differs
-      if (newSort != _sortBy) {
-        setState(() {
-          _sortBy = newSort;
+    //subscribe to my profile changes
+    _mySub = _userSvc.watchMyProfile().listen((me) {
+      setState(() {
+        _myUid      = me.uid;
+        _aptId      = me.apartmentId;
+        //initialize sort from saved preference
+        _sortBy     = SortBy.values.firstWhere(
+          (e) => e.name == me.defaultSort.toLowerCase(),
+          orElse: () => SortBy.expiration,
+        );
+        //default to my fridge
+        _selectedUid ??= me.uid;
+      });
+
+      //with apartmentId, subscribe to roommates
+      _otherSub.cancel();
+      if (me.apartmentId != null && me.apartmentId!.isNotEmpty) {
+        _otherSub = _userSvc
+            .watchOtherUsers(me.apartmentId!)
+            .listen((all) {
+          setState(() {
+            _roommates = all
+                .where((u) => u.privacy == 'Roommates')
+                .toList();
+          });
         });
       }
     });
+    // initialize an empty roommate subscription
+    _otherSub = const Stream<List<UserProfile>>.empty()
+        .listen((_) {});
   }
 
   @override
   void dispose() {
     _profileSub.cancel();  //cleanup
+    _mySub.cancel();
+    _otherSub.cancel();
     super.dispose();
   }
 
@@ -97,7 +123,7 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
         ],
       ),
       body: _currentIndex == 1
-          ? _buildFridgeInventory()
+          ? _buildFridgeInventory(context)
           : _otherPages[_currentIndex],
       floatingActionButton: _currentIndex == 1
           ? FloatingActionButton(
@@ -128,101 +154,254 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
       ),
     );
   }
-
-  Future<void> _confirmDelete(String id) async {
-    final sure = await showDialog<bool>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Delete item?'),
-        content: const Text('This cannot be undone.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(false),
-            child: const Text('Cancel'),
-          ),
-          TextButton(
-            onPressed: () => Navigator.of(ctx).pop(true),
-            style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Delete'),
-          ),
-        ],
-      ),
-    );
-    if (sure == true) {
-      await _service.deleteItem(id);
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Item deleted')),
-      );
+    Widget _buildFridgeInventory(BuildContext context) {
+    if (_myUid == null) {
+      return const Center(child: CircularProgressIndicator());
     }
-  }
+    //build the fridge selection dropdown options
+    final options = <DropdownMenuItem<String>>[
+      DropdownMenuItem(
+        value: _myUid,
+        child: const Text('My Fridge'),
+      ),
+      for (var mate in _roommates)
+        DropdownMenuItem(
+          value: mate.uid,
+          child: Text(mate.displayName),
+        ),
+    ];
 
-  Widget _buildFridgeInventory() {
-    return StreamBuilder<List<FridgeItem>>(
-      stream: _service.watchItems(),
-      builder: (context, snap) {
-        if (snap.connectionState != ConnectionState.active) {
-          return const Center(child: CircularProgressIndicator());
-        }
-        var items = snap.data ?? [];
-        items.sort((a, b) {
-          switch (_sortBy) {
-            case SortBy.category:
-              return a.category.compareTo(b.category);
-            case SortBy.priority:
-              return a.priority.compareTo(b.priority);
-            case SortBy.expiration:
-            // ignore: unreachable_switch_default
-            default:
-              return a.expiration.compareTo(b.expiration);
-          }
-        });
-
-        return Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-              child: Row(
-                children: [
-                  const Text('Sort by:'),
-                  const SizedBox(width: 8),
-                  DropdownButton<SortBy>(
-                    value: _sortBy,
-                    items: SortBy.values.map((s) {
-                      return DropdownMenuItem(
-                        value: s,
-                        child: Text(s.name.capitalize()),
-                      );
-                    }).toList(),
-                    onChanged: (v) {
-                      if (v != null) setState(() => _sortBy = v);
-                    },
-                  ),
-                  const Spacer(),
-                ],
+    return Column(
+      children: [
+        //select which fridge to view
+        Padding(
+          padding:
+              const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+          child: Row(
+            children: [
+              const Text('View:'),
+              const SizedBox(width: 8),
+              DropdownButton<String>(
+                value: _selectedUid,
+                items: options,
+                onChanged: (uid) => setState(() {
+                  _selectedUid = uid;
+                }),
               ),
-            ),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.symmetric(horizontal: 16),
+              const Spacer(),
+              //sorting selector
+              const Text('Sort by:'),
+              const SizedBox(width: 8),
+              DropdownButton<SortBy>(
+                value: _sortBy,
+                items: SortBy.values
+                    .map((s) => DropdownMenuItem(
+                          value: s,
+                          child: Text(s.name.capitalize()),
+                        ))
+                    .toList(),
+                onChanged: (s) => setState(() => _sortBy = s!),
+              ),
+            ],
+          ),
+        ),
+
+        //show fridge for selected user
+        Expanded(
+          child: StreamBuilder<List<FridgeItem>>(
+            stream: _service
+                .watchFridge(_selectedUid!),
+            builder: (ctx, snap) {
+              if (!snap.hasData) {
+                return const Center(
+                    child: CircularProgressIndicator());
+              }
+              var items = snap.data!;
+              items.sort((a, b) {
+                switch (_sortBy) {
+                  case SortBy.category:
+                    return a.category.compareTo(b.category);
+                  case SortBy.priority:
+                    return a.priority.compareTo(b.priority);
+                  case SortBy.expiration:
+                  default:
+                    return a.expiration
+                        .compareTo(b.expiration);
+                }
+              });
+
+              if (items.isEmpty) {
+                return const Center(
+                    child: Text('No items here.'));
+              }
+
+              return ListView.builder(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: items.length,
-                itemBuilder: (context, i) {
+                itemBuilder: (ctx, i) {
                   final item = items[i];
                   return FridgeItemTile(
                     item: item,
-                    onEdit: (it) => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => AddItemScreen(existing: it),
-                      ),
-                    ),
-                    onDelete: (id) => _confirmDelete(id),
+                    onEdit: (it) {
+                      if (_selectedUid == _myUid) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                AddItemScreen(existing: it),
+                          ),
+                        );
+                      }
+                    },
+                    onDelete: (id) async {
+                      if (_selectedUid == _myUid) {
+                        final sure = await showDialog<bool>(
+                          context: context,
+                          builder: (ctx) => AlertDialog(
+                            title: const Text('Delete?'),
+                            content: const Text(
+                                'This action cannot be undone.'),
+                            actions: [
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.pop(
+                                        ctx, false),
+                                child: const Text(
+                                    'Cancel'),
+                              ),
+                              TextButton(
+                                onPressed: () =>
+                                    Navigator.pop(
+                                        ctx, true),
+                                style: TextButton
+                                    .styleFrom(
+                                  foregroundColor:
+                                      Colors.red,
+                                ),
+                                child: const Text(
+                                    'Delete'),
+                              ),
+                            ],
+                          ),
+                        );
+                        if (sure == true) {
+                          await _service.deleteItem(
+                              _myUid!, id);
+                          ScaffoldMessenger.of(context)
+                              .showSnackBar(
+                            const SnackBar(
+                                content:
+                                    Text('Deleted')),
+                          );
+                        }
+                      }
+                    },
                   );
                 },
-              ),
-            ),
-          ],
-        );
-      },
+              );
+            },
+          ),
+        ),
+      ],
     );
   }
 }
+
+//   Future<void> _confirmDelete(String id) async {
+//     final sure = await showDialog<bool>(
+//       context: context,
+//       builder: (ctx) => AlertDialog(
+//         title: const Text('Delete item?'),
+//         content: const Text('This cannot be undone.'),
+//         actions: [
+//           TextButton(
+//             onPressed: () => Navigator.of(ctx).pop(false),
+//             child: const Text('Cancel'),
+//           ),
+//           TextButton(
+//             onPressed: () => Navigator.of(ctx).pop(true),
+//             style: TextButton.styleFrom(foregroundColor: Colors.red),
+//             child: const Text('Delete'),
+//           ),
+//         ],
+//       ),
+//     );
+//     if (sure == true) {
+//       await _service.deleteItem(id);
+//       ScaffoldMessenger.of(context).showSnackBar(
+//         const SnackBar(content: Text('Item deleted')),
+//       );
+//     }
+//   }
+
+//   Widget _buildFridgeInventory() {
+//     return StreamBuilder<List<FridgeItem>>(
+//       stream: _service.watchItems(),
+//       builder: (context, snap) {
+//         if (snap.connectionState != ConnectionState.active) {
+//           return const Center(child: CircularProgressIndicator());
+//         }
+//         var items = snap.data ?? [];
+//         items.sort((a, b) {
+//           switch (_sortBy) {
+//             case SortBy.category:
+//               return a.category.compareTo(b.category);
+//             case SortBy.priority:
+//               return a.priority.compareTo(b.priority);
+//             case SortBy.expiration:
+//             // ignore: unreachable_switch_default
+//             default:
+//               return a.expiration.compareTo(b.expiration);
+//           }
+//         });
+
+//         return Column(
+//           children: [
+//             Padding(
+//               padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+//               child: Row(
+//                 children: [
+//                   const Text('Sort by:'),
+//                   const SizedBox(width: 8),
+//                   DropdownButton<SortBy>(
+//                     value: _sortBy,
+//                     items: SortBy.values.map((s) {
+//                       return DropdownMenuItem(
+//                         value: s,
+//                         child: Text(s.name.capitalize()),
+//                       );
+//                     }).toList(),
+//                     onChanged: (v) {
+//                       if (v != null) setState(() => _sortBy = v);
+//                     },
+//                   ),
+//                   const Spacer(),
+//                 ],
+//               ),
+//             ),
+//             Expanded(
+//               child: ListView.builder(
+//                 padding: const EdgeInsets.symmetric(horizontal: 16),
+//                 itemCount: items.length,
+//                 itemBuilder: (context, i) {
+//                   final item = items[i];
+//                   return FridgeItemTile(
+//                     item: item,
+//                     onEdit: (it) => Navigator.push(
+//                       context,
+//                       MaterialPageRoute(
+//                         builder: (_) => AddItemScreen(existing: it),
+//                       ),
+//                     ),
+//                     onDelete: (id) => _confirmDelete(id),
+//                   );
+//                 },
+//               ),
+//             ),
+//           ],
+//         );
+//       },
+//     );
+//   }
+// }
