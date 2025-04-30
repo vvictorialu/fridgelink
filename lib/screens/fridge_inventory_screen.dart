@@ -125,7 +125,7 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
       body: _currentIndex == 1
           ? _buildFridgeInventory(context)
           : _otherPages[_currentIndex],
-      floatingActionButton: _currentIndex == 1
+      floatingActionButton: (_currentIndex == 1 && _selectedUid == _myUid)
           ? FloatingActionButton(
               onPressed: () => Navigator.push(
                 context,
@@ -243,6 +243,7 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
                   final item = items[i];
                   return FridgeItemTile(
                     item: item,
+                    isOwner: _selectedUid == _myUid,
                     onEdit: (it) {
                       if (_selectedUid == _myUid) {
                         Navigator.push(

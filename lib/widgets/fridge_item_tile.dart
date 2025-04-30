@@ -9,11 +9,13 @@ class FridgeItemTile extends StatelessWidget {
   final FridgeItem item;
   final OnEdit onEdit;
   final OnDelete onDelete;
+  final bool isOwner;
 
   const FridgeItemTile({
     required this.item,
     required this.onEdit,
     required this.onDelete,
+    required this.isOwner,
     super.key,
   });
 
@@ -27,7 +29,7 @@ class FridgeItemTile extends StatelessWidget {
         subtitle: Text(
           'Exp. ${fmt.format(item.expiration)} • Qty: ${item.quantity} • ${item.category}',
         ),
-        trailing: Row(
+        trailing: isOwner ? Row(
           mainAxisSize: MainAxisSize.min,
           children: [
             IconButton(
@@ -39,7 +41,7 @@ class FridgeItemTile extends StatelessWidget {
               onPressed: () => onDelete(item.id),
             ),
           ],
-        ),
+        ) : null,
       ),
     );
   }

@@ -106,8 +106,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 //read-only email
                 TextField(
                   controller: TextEditingController(text: _email),
-                  decoration: const InputDecoration(labelText: 'Username'),
-                  readOnly: true,
+                  decoration: const InputDecoration(labelText: 'Username',
+                  filled: true, fillColor: Color(0xFFF0F0F0)),
+                  //readOnly: true,
+                  enabled: false,
                 ),
                 const SizedBox(height: 24),
 
@@ -152,7 +154,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ],
                   onChanged: (v) => setState(() => _defaultSort = v!),
                 ),
-                const SizedBox(height: 24),
+                const SizedBox(height: 12),
 
                 //apartment ID field
                 TextField(
