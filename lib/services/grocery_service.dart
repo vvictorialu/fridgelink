@@ -9,7 +9,7 @@ class GroceryService {
   CollectionReference get _col =>
     _db.collection('groceries').doc(_uid).collection('items');
 
-  /// Stream of all items, ordered by creation time
+  //stream of all items, ordered by creation time
   Stream<List<GroceryItem>> watchItems() {
     return _col
       .orderBy('createdAt', descending: true)
