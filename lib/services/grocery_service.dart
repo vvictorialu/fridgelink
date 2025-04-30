@@ -1,13 +1,13 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
-import 'package:firebase_auth/firebase_auth.dart';
+//import 'package:firebase_auth/firebase_auth.dart';
 import '../models/grocery_item.dart';
 
 class GroceryService {
   final _db = FirebaseFirestore.instance;
-  final _uid = FirebaseAuth.instance.currentUser!.uid;
+  //final _uid = FirebaseAuth.instance.currentUser!.uid;
 
-  CollectionReference get _col =>
-    _db.collection('groceries').doc(_uid).collection('items');
+  // CollectionReference get _col =>
+  //   _db.collection('groceries').doc(_uid).collection('items');
 
   //stream of all items, ordered by creation time
   // Stream<List<GroceryItem>> watchItems() {

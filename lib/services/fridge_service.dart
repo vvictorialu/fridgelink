@@ -9,10 +9,29 @@ class FridgeService {
   CollectionReference get _itemsRef =>
       _db.collection('fridges').doc(uid).collection('items');
 
-  Stream<List<FridgeItem>> watchItems() {
-    return _itemsRef.snapshots().map((snap) =>
-        snap.docs.map((d) => FridgeItem.fromDoc(d)).toList());
-  }
+  Stream<List<FridgeItem>> watchMyItems(String uid) =>
+    _db
+      .collection('fridges')
+      .doc(uid)
+      .collection('items')
+      .snapshots()
+      .map((snap) => snap.docs.map(FridgeItem.fromDoc).toList());
+  
+  Stream<List<FridgeItem>> watchFridge(String uid) =>
+    watchMyItems(uid);
+
+  // Stream<List<FridgeItem>> watchItems() {
+  //   return _itemsRef.snapshots().map((snap) =>
+  //       snap.docs.map((d) => FridgeItem.fromDoc(d)).toList());
+  // }
+
+  Future<void> deleteItem(String uid, String itemId) =>
+    _db
+      .collection('fridges')
+      .doc(uid)
+      .collection('items')
+      .doc(itemId)
+      .delete();
 
   Future addItem(FridgeItem item) =>
       _itemsRef.add(item.toMap());
@@ -20,5 +39,5 @@ class FridgeService {
   Future updateItem(FridgeItem item) =>
       _itemsRef.doc(item.id).update(item.toMap());
 
-  Future deleteItem(String id) => _itemsRef.doc(id).delete();
+  //Future deleteItem(String id) => _itemsRef.doc(id).delete();
 }

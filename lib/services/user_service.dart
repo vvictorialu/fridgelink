@@ -22,7 +22,7 @@ class UserService {
           };
         }).toList());
   }
-
+  
   //stream own profile document as a UserProfile model
   Stream<UserProfile> watchMyProfile() {
     return _db
