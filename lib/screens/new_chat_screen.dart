@@ -33,8 +33,8 @@ class _NewChatScreenState extends State<NewChatScreen> {
           if (aptId == null || aptId.isEmpty) {
             return const Center(
               child: Text(
-                'You must join an apartment first.\n'
-                'Go to Settings and enter an Apartment ID.',
+                'You haven’t joined an apartment yet.\n'
+                'Go to Profile Settings to enter an Apartment ID.',
                 textAlign: TextAlign.center,
               ),
             );
