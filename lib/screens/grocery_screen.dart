@@ -62,6 +62,34 @@ class _GroceryListScreenState extends State<GroceryListScreen> {
     }
   }
 
+  Future<void> _confirmDelete(String id) async {
+    final shouldDelete = await showDialog<bool>(
+      context: context,
+      builder: (c) => AlertDialog(
+        title: const Text('Delete this item?'),
+        content: const Text('This action cannot be undone.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(c, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(c, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (shouldDelete == true) {
+      await _service.deleteItem(id);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Item deleted')),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Column(
@@ -120,7 +148,7 @@ class _GroceryListScreenState extends State<GroceryListScreen> {
                     title: Text(item.name),
                     trailing: IconButton(
                       icon: const Icon(Icons.delete),
-                      onPressed: () => _service.deleteItem(item.id),
+                      onPressed: () => _confirmDelete(item.id),
                     ), 
                   );
                 },

@@ -88,10 +88,11 @@ class _AddItemScreenState extends State<AddItemScreen> {
                 ),
             TextFormField(
               controller: _nameCtrl,
-              decoration: const InputDecoration(labelText: 'Name'),
+              decoration: const InputDecoration(labelText: 'Item Name'),
               validator: (v) => v!.isEmpty ? 'Required' : null,
               enabled: !_saved,
             ),
+            const SizedBox(height: 10),
             TextFormField(
               controller: _qtyCtrl,
               decoration: const InputDecoration(labelText: 'Quantity'),

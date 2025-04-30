@@ -167,9 +167,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 //save button
                 ElevatedButton(
                   onPressed: _loading ? null : () => _save(profile),
-                  child: _loading
-                      ? const CircularProgressIndicator()
-                      : const Text('Save'),
+                  child: AnimatedSwitcher(
+                    duration: const Duration(milliseconds: 200),
+                    child: _loading
+                        ? const SizedBox(
+                            width: 16, height: 16,
+                            child: CircularProgressIndicator(strokeWidth: 2),
+                          )
+                        : const Text('Save'),
+                  ),
+                  // child: _loading
+                  //     ? const CircularProgressIndicator()
+                  //     : const Text('Save'),
                 ),
                 const SizedBox(height: 24),
 

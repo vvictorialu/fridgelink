@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'screens/login_screen.dart';
+import 'theme.dart';
 //import 'firebase_options.dart';
 
 void main() async {
@@ -19,8 +20,9 @@ class MyApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'FridgeLink',
+      theme: appTheme,
       home: const LoginScreen(),
-      theme: ThemeData(
+      //theme: ThemeData(
         // This is the theme of your application.
         //
         // TRY THIS: Try running your application with "flutter run". You'll see
@@ -36,8 +38,8 @@ class MyApp extends StatelessWidget {
         //
         // This works for code too, not just values: Most code changes can be
         // tested with just a hot reload.
-        colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-      ),
+        //colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+      //),
       //home: const MyHomePage(title: 'Flutter Demo Home Page'),
     );
   }
