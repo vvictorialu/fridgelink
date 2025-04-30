@@ -243,7 +243,7 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
                   final item = items[i];
                   return FridgeItemTile(
                     item: item,
-                    onEdit: isMine ? (it) {
+                    onEdit: (it) {
                       if (_selectedUid == _myUid) {
                         Navigator.push(
                           context,
