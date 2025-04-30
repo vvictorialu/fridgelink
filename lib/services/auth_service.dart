@@ -43,7 +43,27 @@ class AuthService {
 
     //sign in to Firebase with Google credentials
     final userCred = await _auth.signInWithCredential(credential);
-    return userCred.user;
+    final user     = userCred.user;
+    if (user != null) {
+      //make sure Firestore profile doc exists or create one
+      final docRef = _db.collection('users').doc(user.uid);
+      final doc    = await docRef.get();
+      if (!doc.exists) {
+        await docRef.set({
+          'email':       user.email,
+          'displayName': user.displayName ?? user.email,
+          'photoURL':    user.photoURL,
+          'apartmentId': null,
+          'notifyGrocery': true,
+          'notifyExpiry':  true,
+          'notifyMessage': true,
+          'defaultSort':   'Category',
+          'privacy':       'Roommates',
+          'createdAt':     FieldValue.serverTimestamp(),
+        });
+      }
+    }
+    return user;
   }
 
   Future<void> signOut() async {
