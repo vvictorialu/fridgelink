@@ -43,6 +43,18 @@ class _LoginScreenState extends State<LoginScreen> {
                   ? const CircularProgressIndicator()
                   : const Text('Log In'),
             ),
+            const SizedBox(height: 8),
+            ElevatedButton.icon(
+              icon: const Icon(Icons.login),
+              label: const Text('Sign in with Google'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: Colors.black,
+              ),
+              onPressed: _loading ? null : _onGoogleSignInPressed,
+            ),
+            const SizedBox(height: 8),
+            //to register screen
             TextButton(
               onPressed: _loading
                   ? null
@@ -103,6 +115,27 @@ class _LoginScreenState extends State<LoginScreen> {
       // _error = 'An unexpected error occurred';});
     } finally {
       setState(() { _loading = false; });
+    }
+  }
+  
+   Future<void> _onGoogleSignInPressed() async {
+    setState(() { _loading = true; _error = null; });
+    try {
+      final user = await _auth.signInWithGoogle();
+      if (user != null && mounted) {
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (_) => const FridgeInventoryScreen()),
+        );
+      } else {
+        setState(() => _error = 'Google sign-in cancelled');
+      }
+    } on FirebaseAuthException catch (e) {
+      setState(() => _error = e.message);
+    } catch (e) {
+      setState(() => _error = 'Sign-in failed: $e');
+    } finally {
+      if (mounted) setState(() => _loading = false);
     }
   }
 
