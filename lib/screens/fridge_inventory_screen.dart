@@ -9,6 +9,8 @@ import 'grocery_screen.dart';
 import 'profile_screen.dart';
 import 'dart:async';
 import '../services/user_service.dart';    
+import '../services/user_service.dart';
+import '../models/user_profile.dart';
 
 enum SortBy {category, expiration, priority}
 
@@ -72,12 +74,25 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
       appBar: AppBar(
         title: Text(titles[_currentIndex]),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.person),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ProfileScreen()),
-            ),
+          StreamBuilder<UserProfile>(
+            stream: UserService().watchMyProfile(),
+            builder: (ctx, snap) {
+              final photoURL = snap.hasData ? snap.data!.photoURL : null;
+              return IconButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                ),
+                icon: CircleAvatar(
+                  radius: 16,
+                  backgroundImage:
+                      photoURL != null ? NetworkImage(photoURL) : null,
+                  child: photoURL == null
+                      ? const Icon(Icons.person, size: 20)
+                      : null,
+                ),
+              );
+            },
           ),
         ],
       ),
