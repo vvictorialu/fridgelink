@@ -9,7 +9,7 @@ import 'grocery_screen.dart';
 import 'profile_screen.dart';
 import 'dart:async';
 import '../services/user_service.dart';    
-import '../services/user_service.dart';
+//import '../services/user_service.dart';
 import '../models/user_profile.dart';
 
 enum SortBy {category, expiration, priority}
