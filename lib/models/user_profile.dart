@@ -5,6 +5,7 @@ class UserProfile {
   String displayName;
   final String email;
   String? apartmentId;
+  String? photoURL;   
   bool notifyGrocery;
   bool notifyExpiry;
   bool notifyMessage;
@@ -16,6 +17,7 @@ class UserProfile {
     required this.displayName,
     required this.email,
     this.apartmentId,
+    this.photoURL,      
     this.notifyGrocery = true,
     this.notifyExpiry  = true,
     this.notifyMessage = true,
@@ -30,6 +32,7 @@ class UserProfile {
       displayName:   data['displayName']  as String? ?? '',
       email:         data['email']        as String,
       apartmentId:   data['apartmentId']  as String?,
+      photoURL:      data['photoURL']     as String?,  
       notifyGrocery: data['notifyGrocery'] as bool? ?? true,
       notifyExpiry:  data['notifyExpiry']  as bool? ?? true,
       notifyMessage: data['notifyMessage'] as bool? ?? true,
@@ -41,6 +44,7 @@ class UserProfile {
   Map<String, dynamic> toMap() => {
         'displayName':   displayName,
         'apartmentId':   apartmentId,
+        'photoURL':      photoURL,   
         'notifyGrocery': notifyGrocery,
         'notifyExpiry':  notifyExpiry,
         'notifyMessage': notifyMessage,

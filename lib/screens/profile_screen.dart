@@ -4,6 +4,10 @@ import '../models/user_profile.dart';
 import '../services/user_service.dart';
 import '../services/auth_service.dart';
 import 'login_screen.dart';
+import 'dart:io';
+import 'package:firebase_storage/firebase_storage.dart';
+import 'package:image_picker/image_picker.dart';
+
 
 class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
@@ -13,6 +17,7 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   final _userSvc = UserService();
+  final _picker  = ImagePicker();
 
   //UI controllers & state
   final _nameCtrl      = TextEditingController();
@@ -26,6 +31,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool   _loading       = false;
   bool   _initialized   = false;
   late String _email; // read‐only
+  //late UserProfile _profile;
 
   @override
   Widget build(BuildContext context) {
@@ -61,19 +67,29 @@ class _ProfileScreenState extends State<ProfileScreen> {
             padding: const EdgeInsets.all(16),
             child: ListView(
               children: [
-                //avatar & upload stub
+                //avatar & upload pic
                 Center(
-                  child: Column(
+                  child: Stack(
                     children: [
-                      const CircleAvatar(
-                        radius: 40,
-                        child: Icon(Icons.person, size: 40),
+                      CircleAvatar(
+                        radius: 50,
+                        backgroundImage: profile.photoURL != null
+                          ? NetworkImage(profile.photoURL!)
+                          : null,
+                        child: profile.photoURL == null
+                          ? const Icon(Icons.person, size: 50)
+                          : null,
                       ),
-                      TextButton(
-                        onPressed: () {
-                          // TODO: add photo upload
-                        },
-                        child: const Text('Upload photo'),
+                      Positioned(
+                        bottom: 0, right: 0,
+                        child: InkWell(
+                          onTap: () => _pickAndUploadImage(profile),
+                          child: const CircleAvatar(
+                            radius: 16,
+                            backgroundColor: Colors.blue,
+                            child: Icon(Icons.edit, size: 16, color: Colors.white),
+                          ),
+                        ),
                       ),
                     ],
                   ),
@@ -157,9 +173,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 ),
                 const SizedBox(height: 24),
 
+                //logout button
                 ElevatedButton.icon(
                   onPressed: _loading ? null : () async {
-                    //sign out
                     await AuthService().signOut();
                     //navigate to the login screen, clearing history
                     Navigator.of(context).pushAndRemoveUntil(
@@ -180,6 +196,35 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
     );
   }
+   Future<void> _pickAndUploadImage(UserProfile profile) async {
+    final picked = await _picker.pickImage(source: ImageSource.gallery);
+    if (picked == null) return;
+
+    setState(() => _loading = true);
+    final file = File(picked.path);
+    final ref  = FirebaseStorage.instance
+      .ref('profile_pictures/${profile.uid}.jpg');
+
+    try {
+      // upload
+      await ref.putFile(file);
+      final url = await ref.getDownloadURL();
+
+      // update Firestore
+      profile.photoURL = url;
+      await _userSvc.updateProfile(profile);
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('Profile photo updated')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Upload failed: $e')),
+      );
+    } finally {
+      if (mounted) setState(() => _loading = false);
+    }
+  }
 
   Future<void> _save(UserProfile original) async {
     setState(() { _loading = true; });
@@ -190,6 +235,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       displayName:   _nameCtrl.text.trim(),
       email:         original.email,
       apartmentId:   _apartmentCtrl.text.trim().isEmpty ? null : _apartmentCtrl.text.trim(),
+      photoURL:      original.photoURL,   
       notifyGrocery: _notifyGrocery,
       notifyExpiry:  _notifyExpiry,
       notifyMessage: _notifyMessage,
