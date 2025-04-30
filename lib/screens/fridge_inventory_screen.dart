@@ -7,6 +7,10 @@ import 'add_item_screen.dart';
 import 'message_screen.dart';
 import 'grocery_screen.dart';
 import 'profile_screen.dart';
+import 'dart:async';
+import '../services/user_service.dart';    
+//import '../services/user_service.dart';
+import '../models/user_profile.dart';
 
 enum SortBy {category, expiration, priority}
 
@@ -25,6 +29,8 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
   int _currentIndex = 1;
   final _service = FridgeService();
   SortBy _sortBy = SortBy.expiration;
+  final _userSvc = UserService();             
+  late StreamSubscription _profileSub;        //subscription
 
   //bottom navigation (0 = Messages, 1 = Fridge, 2 = Grocery)
   static const List<Widget> _otherPages = [
@@ -34,6 +40,33 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+
+    //subscribe to profile changes
+    _profileSub = _userSvc.watchMyProfile().listen((profile) {
+      //map the String defaultSort → our SortBy enum
+      final ds = profile.defaultSort.toLowerCase();
+      final newSort = SortBy.values.firstWhere(
+        (e) => e.name.toLowerCase() == ds,
+        orElse: () => SortBy.expiration,
+      );
+      //update local state if it differs
+      if (newSort != _sortBy) {
+        setState(() {
+          _sortBy = newSort;
+        });
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _profileSub.cancel();  //cleanup
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     final titles = ['Messages', 'Fridge Inventory', 'Grocery List'];
 
@@ -41,12 +74,25 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
       appBar: AppBar(
         title: Text(titles[_currentIndex]),
         actions: [
-          IconButton(
-            icon: const Icon(Icons.person),
-            onPressed: () => Navigator.push(
-              context,
-              MaterialPageRoute(builder: (_) => const ProfileScreen()),
-            ),
+          StreamBuilder<UserProfile>(
+            stream: UserService().watchMyProfile(),
+            builder: (ctx, snap) {
+              final photoURL = snap.hasData ? snap.data!.photoURL : null;
+              return IconButton(
+                onPressed: () => Navigator.push(
+                  context,
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
+                ),
+                icon: CircleAvatar(
+                  radius: 16,
+                  backgroundImage:
+                      photoURL != null ? NetworkImage(photoURL) : null,
+                  child: photoURL == null
+                      ? const Icon(Icons.person, size: 20)
+                      : null,
+                ),
+              );
+            },
           ),
         ],
       ),
