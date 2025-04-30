@@ -69,7 +69,7 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
       _otherSub.cancel();
       if (me.apartmentId != null && me.apartmentId!.isNotEmpty) {
         _otherSub = _userSvc
-            .watchOtherUsersInApartment(me.apartmentId!)
+            .watchOtherUsers(me.apartmentId!)
             .listen((all) {
           setState(() {
             _roommates = all
@@ -243,7 +243,7 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
                   final item = items[i];
                   return FridgeItemTile(
                     item: item,
-                    onEdit: (it) {
+                    onEdit: isMine ? (it) {
                       if (_selectedUid == _myUid) {
                         Navigator.push(
                           context,
@@ -261,7 +261,7 @@ class _FridgeInventoryScreenState extends State<FridgeInventoryScreen> {
                           builder: (ctx) => AlertDialog(
                             title: const Text('Delete?'),
                             content: const Text(
-                                'Cannot undo.'),
+                                'This action cannot be undone.'),
                             actions: [
                               TextButton(
                                 onPressed: () =>

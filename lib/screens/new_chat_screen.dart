@@ -1,4 +1,6 @@
+//import 'package:firebase_auth/firebase_auth.dart';
 import 'package:flutter/material.dart';
+import '../models/user_profile.dart';
 import '../services/user_service.dart';
 import '../services/chat_service.dart';
 import 'chat_screen.dart';
@@ -16,8 +18,8 @@ class _NewChatScreenState extends State<NewChatScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(title: const Text('Start New Chat')),
-      body: StreamBuilder<List<Map<String,String>>>(
-        stream: userSvc.watchOtherUsers(),
+      body: StreamBuilder<UserProfile>(
+        stream: userSvc.watchMyProfile(),
         builder: (ctx, snap) {
           if (snap.hasError) {
             return Center(child: Text('Error: ${snap.error}'));
@@ -26,23 +28,51 @@ class _NewChatScreenState extends State<NewChatScreen> {
             return const Center(child: CircularProgressIndicator());
           }
           //if (!snap.hasData) return const Center(child: CircularProgressIndicator());
-          final users = snap.data!;
-          if (users.isEmpty) {
-            return const Center(child: Text('No other users found.'));
+          final me = snap.data!;
+          final aptId = me.apartmentId;
+          if (aptId == null || aptId.isEmpty) {
+            return const Center(
+              child: Text(
+                'You must join an apartment first.\n'
+                'Go to Settings and enter an Apartment ID.',
+                textAlign: TextAlign.center,
+              ),
+            );
           }
+
+          //stream all roommates in the apartment
+          return StreamBuilder<List<UserProfile>>(
+            stream: userSvc.watchOtherUsers(aptId),
+            builder: (ctx2, snap) {
+              if (snap.hasError) {
+                return Center(child: Text('Error loading users: ${snap.error}'));
+              }
+              if (!snap.hasData) {
+                return const Center(child: CircularProgressIndicator());
+              }
+
+              //exclude own user
+              final others = snap.data!
+                  .where((u) => u.uid != me.uid)
+                  .toList();
+
+              if (others.isEmpty) {
+                return const Center(child: Text('No other users in your apartment.'));
+              }
+
           return ListView.builder(
-            itemCount: users.length,
+            itemCount: others.length,
             itemBuilder: (ctx, i) {
-              final u = users[i];
-              final uid = u['uid']!;
-              final name = u['displayName']!;
+              final user = others[i];
+              // final uid = u['uid']!;
+              // final name = u['displayName']!;
               return ListTile(
-                title: Text(name),
+                title: Text(user.displayName),
                 onTap: () async {
                   try{
                   //debug log so it ran
                   //debugPrint('Start chat with $uid ($name)');
-                  final convId = await chatSvc.startConversation(uid);
+                  final convId = await chatSvc.startConversation(user.uid);
                   if (!mounted) return;
                   //debugPrint('Conversation ID: $convId');
                   Navigator.push(  //pushReplacement
@@ -50,7 +80,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
                     MaterialPageRoute(
                       builder: (_) => ChatScreen(
                         convId: convId,
-                        otherUid: uid,
+                        otherUid: user.uid,
                       ),
                     ),
                   );
@@ -60,6 +90,8 @@ class _NewChatScreenState extends State<NewChatScreen> {
                       SnackBar(content: Text('Error starting chat: $e')),
                     );
                   }
+                },
+                );
                 },
               );
             },
