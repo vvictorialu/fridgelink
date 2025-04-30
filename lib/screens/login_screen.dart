@@ -29,12 +29,13 @@ class _LoginScreenState extends State<LoginScreen> {
               controller: _emailCtrl,
               decoration: const InputDecoration(labelText: 'Email'),
             ),
+            const SizedBox(height: 10),
             TextField(
               controller: _passCtrl,
               decoration: const InputDecoration(labelText: 'Password'),
               obscureText: true,
             ),
-            const SizedBox(height: 16),
+            const SizedBox(height: 10),
             if (_error != null)
               Text(_error!, style: const TextStyle(color: Colors.red)),
             ElevatedButton(
